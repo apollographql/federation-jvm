@@ -2,7 +2,9 @@ package com.apollographql.federation.graphqljava;
 
 import graphql.Scalars;
 import graphql.schema.GraphQLAppliedDirectiveArgument;
+import graphql.schema.GraphQLCodeRegistry;
 import graphql.schema.GraphQLFieldDefinition;
+import graphql.schema.GraphQLInterfaceType;
 import graphql.schema.GraphQLNonNull;
 import graphql.schema.GraphQLObjectType;
 import graphql.schema.GraphQLSchema;
@@ -22,6 +24,31 @@ public class SchemaTransformerTest {
                           .name("helloWorld")
                           .type(Scalars.GraphQLString)
                           .build()))
+          .codeRegistry(GraphQLCodeRegistry.newCodeRegistry()
+              .typeResolver("FooInterface", env ->
+                  env.getSchema().getObjectType("Foo"))
+              .build())
+          .build();
+
+  private final GraphQLInterfaceType FOO_INTERFACE =
+      GraphQLInterfaceType.newInterface()
+          .name("FooInterface")
+          .field(
+              GraphQLFieldDefinition.newFieldDefinition()
+                  .name("id")
+                  .type(Scalars.GraphQLID)
+                  .build())
+          .withAppliedDirective(
+              FederationDirectives.key
+                  .toAppliedDirective()
+                  .transform(
+                      directive ->
+                          directive.argument(
+                              GraphQLAppliedDirectiveArgument.newArgument()
+                                  .name("fields")
+                                  .type(GraphQLNonNull.nonNull(_FieldSet.type))
+                                  .valueProgrammatic("id")
+                                  .build())))
           .build();
 
   private final GraphQLObjectType FOO_TYPE =
@@ -52,7 +79,8 @@ public class SchemaTransformerTest {
                                                     .name("fields")
                                                     .type(GraphQLNonNull.nonNull(_FieldSet.type))
                                                     .valueProgrammatic("id")
-                                                    .build()))))));
+                                                    .build())))
+                            .withInterface(FOO_INTERFACE))));
 
     final SchemaTransformer transformer = new SchemaTransformer(schema, false);
     Set<String> entities = transformer.getFederatedEntities();
@@ -72,7 +100,7 @@ public class SchemaTransformerTest {
                     .additionalType(
                         FOO_TYPE.transform(
                             objectBuilder ->
-                                objectBuilder.withDirective(FederationDirectives.key("id")))));
+                                objectBuilder.withDirective(FederationDirectives.key("id")).withInterface(FOO_INTERFACE))));
 
     final SchemaTransformer transformer = new SchemaTransformer(schema, false);
     Set<String> entities = transformer.getFederatedEntities();

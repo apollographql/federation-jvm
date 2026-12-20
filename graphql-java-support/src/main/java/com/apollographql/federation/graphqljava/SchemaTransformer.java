@@ -185,17 +185,15 @@ public final class SchemaTransformer {
     final Set<String> fieldSets =
         type.getAppliedDirectives(FederationDirectives.keyName).stream()
             .map(directive -> directive.getArgument(FederationDirectives.fieldsArgumentName))
-            .map(arg -> arg.getArgumentValue().getValue())
-            .map(value -> (StringValue) value)
-            .map(value -> value.getValue())
+            .map(arg -> arg.getValue())
+            .map(value -> (String) value)
             .collect(Collectors.toSet());
 
     fieldSets.addAll(
         type.getDirectives(FederationDirectives.keyName).stream()
             .map(directive -> directive.getArgument(FederationDirectives.fieldsArgumentName))
-            .map(arg -> arg.getArgumentValue().getValue())
-            .map(value -> (StringValue) value)
-            .map(value -> value.getValue())
+            .map(arg -> GraphQLArgument.getArgumentValue(arg))
+            .map(value -> (String) value)
             .collect(Collectors.toSet()));
 
     return fieldSets;
