@@ -5,8 +5,6 @@ import static com.apollographql.federation.graphqljava.printer.ServiceSDLPrinter
 
 import com.apollographql.federation.graphqljava.exceptions.MissingKeyException;
 import graphql.GraphQLError;
-import graphql.language.BooleanValue;
-import graphql.language.StringValue;
 import graphql.schema.Coercing;
 import graphql.schema.DataFetcher;
 import graphql.schema.DataFetcherFactory;
