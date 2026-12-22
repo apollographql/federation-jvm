@@ -255,9 +255,8 @@ public final class SchemaTransformer {
                             GraphQLAppliedDirectiveArgument resolvable =
                                 key.getArgument("resolvable");
                             if (resolvable != null) {
-                              BooleanValue resolvableValue =
-                                  (BooleanValue) resolvable.getArgumentValue().getValue();
-                              return resolvableValue == null || resolvableValue.isValue();
+                              Boolean resolvableValue = resolvable.getValue();
+                              return resolvableValue == null || resolvableValue;
                             } else {
                               return true;
                             }
@@ -270,9 +269,8 @@ public final class SchemaTransformer {
                         key -> {
                           GraphQLArgument resolvable = key.getArgument("resolvable");
                           if (resolvable != null) {
-                            BooleanValue resolvableValue =
-                                (BooleanValue) resolvable.getArgumentValue().getValue();
-                            return resolvableValue == null || resolvableValue.isValue();
+                            Boolean resolvableValue = GraphQLArgument.getArgumentValue(resolvable);
+                            return resolvableValue == null || resolvableValue;
                           }
                           return true;
                         });

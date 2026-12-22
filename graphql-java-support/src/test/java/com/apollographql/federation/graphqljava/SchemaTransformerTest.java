@@ -1,13 +1,8 @@
 package com.apollographql.federation.graphqljava;
 
 import graphql.Scalars;
-import graphql.schema.GraphQLAppliedDirectiveArgument;
-import graphql.schema.GraphQLCodeRegistry;
-import graphql.schema.GraphQLFieldDefinition;
-import graphql.schema.GraphQLInterfaceType;
-import graphql.schema.GraphQLNonNull;
-import graphql.schema.GraphQLObjectType;
-import graphql.schema.GraphQLSchema;
+import graphql.schema.*;
+
 import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -24,10 +19,6 @@ public class SchemaTransformerTest {
                           .name("helloWorld")
                           .type(Scalars.GraphQLString)
                           .build()))
-          .codeRegistry(GraphQLCodeRegistry.newCodeRegistry()
-              .typeResolver("FooInterface", env ->
-                  env.getSchema().getObjectType("Foo"))
-              .build())
           .build();
 
   private final GraphQLInterfaceType FOO_INTERFACE =
@@ -61,6 +52,18 @@ public class SchemaTransformerTest {
                   .build())
           .build();
 
+  private final GraphQLAppliedDirective APPLIED_DIRECTIVE =
+      FederationDirectives.key
+          .toAppliedDirective()
+          .transform(
+              directive ->
+                  directive.argument(
+                      GraphQLAppliedDirectiveArgument.newArgument()
+                          .name("fields")
+                          .type(GraphQLNonNull.nonNull(_FieldSet.type))
+                          .valueProgrammatic("id")
+                          .build()));
+
   @Test
   public void getFederatedEntities_entityHasAppliedDirective_found() {
     final GraphQLSchema schema =
@@ -69,18 +72,31 @@ public class SchemaTransformerTest {
                 schemaBuilder.additionalType(
                     FOO_TYPE.transform(
                         objectBuilder ->
-                            objectBuilder.withAppliedDirective(
-                                FederationDirectives.key
-                                    .toAppliedDirective()
-                                    .transform(
-                                        directive ->
-                                            directive.argument(
-                                                GraphQLAppliedDirectiveArgument.newArgument()
-                                                    .name("fields")
-                                                    .type(GraphQLNonNull.nonNull(_FieldSet.type))
-                                                    .valueProgrammatic("id")
-                                                    .build())))
-                            .withInterface(FOO_INTERFACE))));
+                            objectBuilder.withAppliedDirective(APPLIED_DIRECTIVE))));
+
+    final SchemaTransformer transformer = new SchemaTransformer(schema, false);
+    Set<String> entities = transformer.getFederatedEntities();
+
+    Assertions.assertFalse(entities.isEmpty());
+    Assertions.assertEquals(1, entities.size());
+    Assertions.assertTrue(entities.contains("Foo"));
+  }
+
+  @Test
+  public void getFederatedEntities_interfaceEntityHasAppliedDirective_found() {
+    final GraphQLSchema schema =
+        TEST_SCHEMA.transform(
+            schemaBuilder ->
+                schemaBuilder
+                    .codeRegistry(GraphQLCodeRegistry.newCodeRegistry()
+                        .typeResolver(FOO_INTERFACE, env -> FOO_TYPE)
+                        .build())
+                    .additionalType(
+                        FOO_TYPE.transform(
+                            objectBuilder ->
+                                objectBuilder
+                                    .withInterface(FOO_INTERFACE)
+                                    .withAppliedDirective(APPLIED_DIRECTIVE))));
 
     final SchemaTransformer transformer = new SchemaTransformer(schema, false);
     Set<String> entities = transformer.getFederatedEntities();
@@ -100,7 +116,32 @@ public class SchemaTransformerTest {
                     .additionalType(
                         FOO_TYPE.transform(
                             objectBuilder ->
-                                objectBuilder.withDirective(FederationDirectives.key("id")).withInterface(FOO_INTERFACE))));
+                                objectBuilder.withDirective(FederationDirectives.key("id")))));
+
+    final SchemaTransformer transformer = new SchemaTransformer(schema, false);
+    Set<String> entities = transformer.getFederatedEntities();
+
+    Assertions.assertFalse(entities.isEmpty());
+    Assertions.assertEquals(1, entities.size());
+    Assertions.assertTrue(entities.contains("Foo"));
+  }
+
+  @Test
+  public void getFederatedEntities_interfaceEntityHasDirective_found() {
+    final GraphQLSchema schema =
+        TEST_SCHEMA.transform(
+            schemaBuilder ->
+                schemaBuilder
+                    .codeRegistry(GraphQLCodeRegistry.newCodeRegistry()
+                        .typeResolver(FOO_INTERFACE, env -> FOO_TYPE)
+                        .build())
+                    .additionalDirective(FederationDirectives.key)
+                    .additionalType(
+                        FOO_TYPE.transform(
+                            objectBuilder ->
+                                objectBuilder
+                                    .withInterface(FOO_INTERFACE)
+                                    .withDirective(FederationDirectives.key("id")))));
 
     final SchemaTransformer transformer = new SchemaTransformer(schema, false);
     Set<String> entities = transformer.getFederatedEntities();
