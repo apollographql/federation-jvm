@@ -77,8 +77,7 @@ public class SchemaTransformerTest {
             schemaBuilder ->
                 schemaBuilder.additionalType(
                     FOO_TYPE.transform(
-                        objectBuilder ->
-                            objectBuilder.withAppliedDirective(APPLIED_DIRECTIVE))));
+                        objectBuilder -> objectBuilder.withAppliedDirective(APPLIED_DIRECTIVE))));
 
     final SchemaTransformer transformer = new SchemaTransformer(schema, false);
     Set<String> entities = transformer.getFederatedEntities();
@@ -94,9 +93,10 @@ public class SchemaTransformerTest {
         TEST_SCHEMA.transform(
             schemaBuilder ->
                 schemaBuilder
-                    .codeRegistry(GraphQLCodeRegistry.newCodeRegistry()
-                        .typeResolver(FOO_INTERFACE, env -> FOO_TYPE)
-                        .build())
+                    .codeRegistry(
+                        GraphQLCodeRegistry.newCodeRegistry()
+                            .typeResolver(FOO_INTERFACE, env -> FOO_TYPE)
+                            .build())
                     .additionalType(
                         FOO_TYPE.transform(
                             objectBuilder ->
@@ -138,9 +138,10 @@ public class SchemaTransformerTest {
         TEST_SCHEMA.transform(
             schemaBuilder ->
                 schemaBuilder
-                    .codeRegistry(GraphQLCodeRegistry.newCodeRegistry()
-                        .typeResolver(FOO_INTERFACE, env -> FOO_TYPE)
-                        .build())
+                    .codeRegistry(
+                        GraphQLCodeRegistry.newCodeRegistry()
+                            .typeResolver(FOO_INTERFACE, env -> FOO_TYPE)
+                            .build())
                     .additionalDirective(FederationDirectives.key)
                     .additionalType(
                         FOO_TYPE.transform(
