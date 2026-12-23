@@ -5,8 +5,6 @@ import static com.apollographql.federation.graphqljava.printer.ServiceSDLPrinter
 
 import com.apollographql.federation.graphqljava.exceptions.MissingKeyException;
 import graphql.GraphQLError;
-import graphql.language.BooleanValue;
-import graphql.language.StringValue;
 import graphql.schema.Coercing;
 import graphql.schema.DataFetcher;
 import graphql.schema.DataFetcherFactory;
@@ -185,17 +183,15 @@ public final class SchemaTransformer {
     final Set<String> fieldSets =
         type.getAppliedDirectives(FederationDirectives.keyName).stream()
             .map(directive -> directive.getArgument(FederationDirectives.fieldsArgumentName))
-            .map(arg -> arg.getArgumentValue().getValue())
-            .map(value -> (StringValue) value)
-            .map(value -> value.getValue())
+            .map(arg -> arg.getValue())
+            .map(value -> (String) value)
             .collect(Collectors.toSet());
 
     fieldSets.addAll(
         type.getDirectives(FederationDirectives.keyName).stream()
             .map(directive -> directive.getArgument(FederationDirectives.fieldsArgumentName))
-            .map(arg -> arg.getArgumentValue().getValue())
-            .map(value -> (StringValue) value)
-            .map(value -> value.getValue())
+            .map(arg -> GraphQLArgument.getArgumentValue(arg))
+            .map(value -> (String) value)
             .collect(Collectors.toSet()));
 
     return fieldSets;
@@ -257,9 +253,8 @@ public final class SchemaTransformer {
                             GraphQLAppliedDirectiveArgument resolvable =
                                 key.getArgument("resolvable");
                             if (resolvable != null) {
-                              BooleanValue resolvableValue =
-                                  (BooleanValue) resolvable.getArgumentValue().getValue();
-                              return resolvableValue == null || resolvableValue.isValue();
+                              Boolean resolvableValue = resolvable.getValue();
+                              return resolvableValue == null || resolvableValue;
                             } else {
                               return true;
                             }
@@ -272,9 +267,8 @@ public final class SchemaTransformer {
                         key -> {
                           GraphQLArgument resolvable = key.getArgument("resolvable");
                           if (resolvable != null) {
-                            BooleanValue resolvableValue =
-                                (BooleanValue) resolvable.getArgumentValue().getValue();
-                            return resolvableValue == null || resolvableValue.isValue();
+                            Boolean resolvableValue = GraphQLArgument.getArgumentValue(resolvable);
+                            return resolvableValue == null || resolvableValue;
                           }
                           return true;
                         });
